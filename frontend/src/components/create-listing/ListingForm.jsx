@@ -10,6 +10,7 @@ export default function ListingForm({
   description,
   setDescription,
   handlePublish,
+  submitLabel = "🚀 Publish Listing",
 }) {
   return (
     <>
@@ -88,7 +89,7 @@ export default function ListingForm({
         onClick={handlePublish}
         className="mt-9 w-full rounded-2xl bg-stone-900 py-4 text-lg font-bold text-white transition hover:bg-stone-800"
       >
-        🚀 Publish Listing
+        {submitLabel}
       </button>
     </>
   );

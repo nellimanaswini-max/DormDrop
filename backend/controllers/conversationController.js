@@ -1,0 +1,88 @@
+const Conversation = require("../models/Conversation");
+const Listing = require("../models/Listing");
+
+const getOrCreateConversation = async (req, res) => {
+  try {
+    const { listingId } = req.body;
+
+    if (!listingId) {
+      return res.status(400).json({
+        message: "Listing ID is required.",
+      });
+    }
+
+    const listing = await Listing.findById(listingId);
+
+    if (!listing) {
+      return res.status(404).json({
+        message: "Listing not found.",
+      });
+    }
+
+    if (listing.seller.toString() === req.user._id.toString()) {
+      return res.status(400).json({
+        message: "You cannot message yourself about your listing.",
+      });
+    }
+
+    let conversation = await Conversation.findOne({
+      listing: listingId,
+      buyer: req.user._id,
+      seller: listing.seller,
+    });
+
+    if (!conversation) {
+      conversation = await Conversation.create({
+        listing: listingId,
+        buyer: req.user._id,
+        seller: listing.seller,
+      });
+    }
+
+    const populatedConversation = await Conversation.findById(conversation._id)
+      .populate("buyer", "name email avatar campus residenceHall")
+      .populate("seller", "name email avatar campus residenceHall")
+      .populate("listing", "title price image");
+
+    res.status(200).json({
+      conversation: populatedConversation,
+    });
+  } catch (error) {
+    console.error("Get/Create Conversation Error:", error.message);
+
+    res.status(500).json({
+      message: "Server error while creating conversation.",
+    });
+  }
+};
+
+const getMyConversations = async (req, res) => {
+  try {
+    const conversations = await Conversation.find({
+      $or: [
+        { buyer: req.user._id },
+        { seller: req.user._id },
+      ],
+    })
+      .populate("buyer", "name email avatar campus residenceHall")
+      .populate("seller", "name email avatar campus residenceHall")
+      .populate("listing", "title price image")
+      .sort({ updatedAt: -1 });
+
+    res.status(200).json({
+      count: conversations.length,
+      conversations,
+    });
+  } catch (error) {
+    console.error("Get Conversations Error:", error.message);
+
+    res.status(500).json({
+      message: "Server error while fetching conversations.",
+    });
+  }
+};
+
+module.exports = {
+  getOrCreateConversation,
+  getMyConversations,
+};
