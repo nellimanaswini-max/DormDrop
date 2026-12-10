@@ -7,9 +7,22 @@ const authRoutes = require("./routes/authRoutes");
 const listingRoutes = require("./routes/listingRoutes");
 const conversationRoutes = require("./routes/conversationRoutes");
 const messageRoutes = require("./routes/messageRoutes");
+const favoriteRoutes = require("./routes/favoriteRoutes");
+const reviewRoutes = require("./routes/reviewRoutes");
 dotenv.config();
 
-connectDB();
+connectDB().then(async () => {
+  // Drop the old unique index that prevented multiple reviews per buyer.
+  // Safe to call even if the index no longer exists — Mongoose swallows the error.
+  try {
+    const mongoose = require("mongoose");
+    const reviewColl = mongoose.connection.collection("reviews");
+    await reviewColl.dropIndex("reviewer_1_seller_1");
+    console.log("✅ Dropped legacy unique review index");
+  } catch (_) {
+    // Index already gone or never existed — nothing to do.
+  }
+});
 
 const app = express();
 
@@ -24,6 +37,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/listings", listingRoutes);
 app.use("/api/conversations", conversationRoutes);
 app.use("/api/messages", messageRoutes);
+app.use("/api/favorites", favoriteRoutes);
+app.use("/api/reviews", reviewRoutes);
 const PORT = process.env.PORT || 5000;
 
 app.get("/", (req, res) => {

@@ -7,6 +7,7 @@ const {
     getMyListings,
     updateListing,
     deleteListing,
+    updateListingStatus,
 } = require("../controllers/listingController");
 
 const protect = require("../middleware/authMiddleware");
@@ -23,6 +24,8 @@ router.get("/:id", getListingById);
 router.post("/", protect, createListing);
 
 router.put("/:id", protect, updateListing);
+
+router.patch("/:id/status", protect, updateListingStatus);
 
 router.delete("/:id", protect, deleteListing);
 

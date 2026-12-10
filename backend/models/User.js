@@ -48,6 +48,45 @@ const userSchema = new mongoose.Schema(
             type: Number,
             default: 5,
         },
+
+        averageRating: {
+            type: Number,
+            default: 4.0,
+        },
+
+        reviewsCount: {
+            type: Number,
+            default: 0,
+        },
+
+        favorites: [
+            {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: "Listing",
+            },
+        ],
+
+        settings: {
+            notifications: {
+                messages: { type: Boolean, default: true },
+                sound:    { type: Boolean, default: true },
+                reviews:  { type: Boolean, default: true },
+            },
+            privacy: {
+                showEmail:          { type: Boolean, default: true },
+                showResidenceHall:  { type: Boolean, default: true },
+                allowDirectMessages:{ type: Boolean, default: true },
+            },
+            payments: {
+                upiId:           { type: String, trim: true, default: "" },
+                preferredMethod: {
+                    type: String,
+                    enum: ["UPI", "Cash on Campus", "Bank Transfer"],
+                    default: "UPI",
+                },
+                acceptingOffers: { type: Boolean, default: true },
+            },
+        },
     },
     {
         timestamps: true,

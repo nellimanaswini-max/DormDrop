@@ -6,6 +6,7 @@ export default function Layout({
   children,
   currentUser,
   setCurrentUser,
+  unreadMessagesCount = 0,
 }) {
   const location = useLocation();
 
@@ -13,11 +14,11 @@ export default function Layout({
 
   return (
     <div className="min-h-screen bg-stone-50 flex flex-col">
-
       {!isLandingPage && (
         <Navbar
           currentUser={currentUser}
           setCurrentUser={setCurrentUser}
+          unreadMessagesCount={unreadMessagesCount}
         />
       )}
 
@@ -26,7 +27,6 @@ export default function Layout({
       </main>
 
       {!isLandingPage && <Footer />}
-
     </div>
   );
 }

@@ -57,6 +57,22 @@ const listingSchema = new mongoose.Schema(
       default: false,
     },
 
+    status: {
+      type: String,
+      enum: ["Available", "Sold"],
+      default: "Available",
+    },
+
+    averageRating: {
+      type: Number,
+      default: 4.0,
+    },
+
+    reviewsCount: {
+      type: Number,
+      default: 0,
+    },
+
     seller: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

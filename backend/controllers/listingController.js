@@ -224,6 +224,52 @@ const deleteListing = async (req, res) => {
         });
     }
 };
+const updateListingStatus = async (req, res) => {
+    try {
+        const listing = await Listing.findById(req.params.id);
+
+        if (!listing) {
+            return res.status(404).json({
+                message: "Listing not found.",
+            });
+        }
+
+        if (listing.seller.toString() !== req.user._id.toString()) {
+            return res.status(403).json({
+                message: "You can only update the status of your own listings.",
+            });
+        }
+
+        const { status } = req.body;
+
+        if (!status || !["Available", "Sold"].includes(status)) {
+            return res.status(400).json({
+                message: 'Status must be "Available" or "Sold".',
+            });
+        }
+
+        listing.status = status;
+
+        const updatedListing = await listing.save();
+
+        await updatedListing.populate(
+            "seller",
+            "name campus residenceHall avatar verified rating"
+        );
+
+        res.status(200).json({
+            message: `Listing marked as ${status}.`,
+            listing: updatedListing,
+        });
+    } catch (error) {
+        console.error("Update Status Error:", error.message);
+
+        res.status(500).json({
+            message: "Server error while updating listing status.",
+        });
+    }
+};
+
 module.exports = {
     createListing,
     getListings,
@@ -231,4 +277,5 @@ module.exports = {
     getMyListings,
     updateListing,
     deleteListing,
+    updateListingStatus,
 };

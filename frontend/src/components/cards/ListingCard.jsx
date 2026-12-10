@@ -37,6 +37,9 @@ export default function ListingCard({
   const isDonation =
     Boolean(listing?.isDonation);
 
+  const status =
+    listing?.status || "Available";
+
   const createdAt =
     listing?.createdAt || "Just now";
 
@@ -57,8 +60,9 @@ export default function ListingCard({
   const sellerVerified =
     Boolean(seller?.verified);
 
-  const sellerRating =
-    seller?.rating ?? 5;
+  // Per-product rating (from listing.averageRating), falling back to 4.0 baseline
+  const productRating =
+    listing?.averageRating != null ? listing.averageRating : 4.0;
 
   // ==========================================
   // CAMPUS
@@ -167,9 +171,9 @@ export default function ListingCard({
 
         <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
 
-        {/* Condition */}
+        {/* Condition + Status */}
 
-        <div className="absolute top-4 left-4 flex gap-2">
+        <div className="absolute top-4 left-4 flex gap-2 flex-wrap">
 
           <span
             className={`rounded-full px-3 py-1 text-[11px] font-bold backdrop-blur-sm ${getConditionStyle(
@@ -182,6 +186,12 @@ export default function ListingCard({
           {isDonation && (
             <span className="rounded-full bg-stone-900 px-3 py-1 text-[11px] font-bold text-white">
               FREE
+            </span>
+          )}
+
+          {status === "Sold" && (
+            <span className="rounded-full bg-red-600 px-3 py-1 text-[11px] font-bold text-white">
+              Sold
             </span>
           )}
 
@@ -315,7 +325,7 @@ export default function ListingCard({
               </div>
 
               <p className="text-xs font-medium text-stone-500">
-                ⭐ {sellerRating} Seller Rating
+                ⭐ {productRating.toFixed(1)} Product Rating
               </p>
 
             </div>

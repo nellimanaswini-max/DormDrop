@@ -178,6 +178,19 @@ export default function Navbar({
           {currentUser && (
             <div className="flex items-center gap-2 ml-2 pl-2 border-l border-stone-200">
 
+              {/* Avatar bubble */}
+              <div className="hidden sm:flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-stone-200 text-sm font-black text-stone-700 border border-stone-300">
+                {currentUser.avatar ? (
+                  <img
+                    src={currentUser.avatar}
+                    alt={currentUser.name}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  (currentUser.name || "?").charAt(0).toUpperCase()
+                )}
+              </div>
+
               <div className="hidden sm:block text-right">
                 <p className="text-xs font-bold text-stone-900">
                   {currentUser.name}

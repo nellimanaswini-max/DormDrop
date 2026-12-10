@@ -1,41 +1,84 @@
 const Conversation = require("../models/Conversation");
 const Listing = require("../models/Listing");
+const User = require("../models/User");
 
 const getOrCreateConversation = async (req, res) => {
   try {
-    const { listingId } = req.body;
+    const { listingId, recipientId } = req.body;
 
-    if (!listingId) {
+    if (!listingId && !recipientId) {
       return res.status(400).json({
-        message: "Listing ID is required.",
+        message: "Listing ID or Recipient ID is required.",
       });
     }
 
-    const listing = await Listing.findById(listingId);
+    // Flow A: Starting conversation from a specific listing
+    if (listingId) {
+      const listing = await Listing.findById(listingId);
 
-    if (!listing) {
+      if (!listing) {
+        return res.status(404).json({
+          message: "Listing not found.",
+        });
+      }
+
+      if (listing.seller.toString() === req.user._id.toString()) {
+        return res.status(400).json({
+          message: "You cannot message yourself about your listing.",
+        });
+      }
+
+      let conversation = await Conversation.findOne({
+        listing: listingId,
+        buyer: req.user._id,
+        seller: listing.seller,
+      });
+
+      if (!conversation) {
+        conversation = await Conversation.create({
+          listing: listingId,
+          buyer: req.user._id,
+          seller: listing.seller,
+        });
+      }
+
+      const populatedConversation = await Conversation.findById(conversation._id)
+        .populate("buyer", "name email avatar campus residenceHall")
+        .populate("seller", "name email avatar campus residenceHall")
+        .populate("listing", "title price image");
+
+      return res.status(200).json({
+        conversation: populatedConversation,
+      });
+    }
+
+    // Flow B: Starting direct conversation from user search
+    if (String(recipientId) === String(req.user._id)) {
+      return res.status(400).json({
+        message: "You cannot message yourself.",
+      });
+    }
+
+    const recipient = await User.findById(recipientId);
+    if (!recipient) {
       return res.status(404).json({
-        message: "Listing not found.",
-      });
-    }
-
-    if (listing.seller.toString() === req.user._id.toString()) {
-      return res.status(400).json({
-        message: "You cannot message yourself about your listing.",
+        message: "User not found.",
       });
     }
 
     let conversation = await Conversation.findOne({
-      listing: listingId,
-      buyer: req.user._id,
-      seller: listing.seller,
+      listing: null,
+      $or: [
+        { buyer: req.user._id, seller: recipientId },
+        { buyer: recipientId, seller: req.user._id },
+      ],
     });
 
     if (!conversation) {
       conversation = await Conversation.create({
-        listing: listingId,
+        listing: null,
         buyer: req.user._id,
-        seller: listing.seller,
+        seller: recipientId,
       });
     }
 
@@ -44,7 +87,7 @@ const getOrCreateConversation = async (req, res) => {
       .populate("seller", "name email avatar campus residenceHall")
       .populate("listing", "title price image");
 
-    res.status(200).json({
+    return res.status(200).json({
       conversation: populatedConversation,
     });
   } catch (error) {

@@ -4,6 +4,8 @@ export default function ContactModal({
   isOpen,
   onClose,
   seller,
+  onContact,
+  loading,
 }) {
   return (
     <AnimatePresence>
@@ -53,20 +55,31 @@ export default function ContactModal({
 
             <div className="mt-8 space-y-3">
               <div className="p-4 rounded-xl bg-stone-100">
-                📧 seller@email.com
+                📧 {seller.email || "Email unavailable"}
               </div>
 
               <div className="p-4 rounded-xl bg-stone-100">
-                📱 +91 XXXXX XXXXX
+                📱 Contact through DormDrop messaging
               </div>
             </div>
 
-            <button
-              onClick={onClose}
-              className="mt-8 w-full bg-stone-900 text-white py-3 rounded-xl hover:bg-stone-800 transition"
-            >
-              Close
-            </button>
+            <div className="mt-8 flex gap-3">
+              <button
+                onClick={onContact}
+                disabled={loading}
+                className="flex-1 bg-blue-600 text-white py-3 rounded-xl hover:bg-blue-700 transition disabled:opacity-60"
+              >
+                {loading ? "Opening..." : "💬 Message Seller"}
+              </button>
+
+              <button
+                onClick={onClose}
+                disabled={loading}
+                className="flex-1 bg-stone-100 text-stone-900 py-3 rounded-xl hover:bg-stone-200 transition disabled:opacity-60"
+              >
+                Close
+              </button>
+            </div>
           </motion.div>
         </motion.div>
       )}

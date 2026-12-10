@@ -5,7 +5,7 @@ const conversationSchema = new mongoose.Schema(
     listing: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Listing",
-      required: true,
+      default: null,
     },
 
     buyer: {
