@@ -1,11 +1,16 @@
+import { useState } from "react";
 import { UploadCloud } from "lucide-react";
 import toast from "react-hot-toast";
+import { uploadImage } from "../../services/api";
 
 export default function ImageUploader({
   image,
   setImage,
 }) {
-  const handleImageChange = (e) => {
+  // Tracks whether the current upload is in flight so the UI can show it
+  const [uploading, setUploading] = useState(false);
+
+  const handleImageChange = async (e) => {
     const file = e.target.files?.[0];
 
     if (!file) return;
@@ -22,6 +27,35 @@ export default function ImageUploader({
       return;
     }
 
+    // ── Try Cloudinary first ──────────────────────────────────────────────
+    setUploading(true);
+    const uploadToast = toast.loading("Uploading image…");
+    try {
+      const result = await uploadImage(file);
+      // Success — store the permanent Cloudinary HTTPS URL
+      setImage(result.url);
+      toast.success("Image uploaded to cloud.", { id: uploadToast });
+      e.target.value = "";
+      return;
+    } catch (err) {
+      if (err.cloudinaryUnavailable) {
+        // 503 — Cloudinary not configured locally; fall back to Data URL.
+        toast(
+          "Cloud storage not configured — using local preview.",
+          { id: uploadToast, icon: "ℹ️", duration: 3000 }
+        );
+      } else {
+        // Real failure — stop here with an error.
+        toast.error(err.response?.data?.message || "Image upload failed.", { id: uploadToast });
+        console.error("Cloud upload error:", err);
+        e.target.value = "";
+        return;
+      }
+    } finally {
+      setUploading(false);
+    }
+
+    // ── Fallback: Data URL via canvas (existing behaviour) ─────────────────
     const reader = new FileReader();
 
     reader.onload = () => {
@@ -79,7 +113,6 @@ export default function ImageUploader({
           height
         );
 
-        // IMPORTANT:
         // Store a permanent Base64 data URL,
         // NOT a blob URL.
         const compressedImage =
@@ -124,16 +157,31 @@ export default function ImageUploader({
         Upload Photos
       </label>
 
-      <label className="border-2 border-dashed border-stone-300 rounded-3xl h-72 flex flex-col items-center justify-center hover:border-stone-500 transition cursor-pointer overflow-hidden">
+      <label className={`border-2 border-dashed rounded-3xl h-72 flex flex-col items-center justify-center transition overflow-hidden ${
+        uploading
+          ? "border-stone-400 opacity-60 cursor-wait"
+          : "border-stone-300 hover:border-stone-500 cursor-pointer"
+      }`}>
 
         <input
           type="file"
           accept="image/*"
           className="hidden"
           onChange={handleImageChange}
+          disabled={uploading}
         />
 
-        {image ? (
+        {uploading ? (
+          <>
+            <UploadCloud
+              size={54}
+              className="text-stone-400 animate-pulse"
+            />
+            <p className="mt-5 font-semibold text-stone-700">
+              Uploading image…
+            </p>
+          </>
+        ) : image ? (
           <div className="relative w-full h-full">
 
             <img

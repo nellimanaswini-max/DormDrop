@@ -44,7 +44,7 @@ const createListing = async (req, res) => {
 
         const populatedListing = await listing.populate(
             "seller",
-            "name campus residenceHall avatar verified rating"
+            "name campus residenceHall avatar verified rating isCampusVerified"
         );
 
         res.status(201).json({
@@ -65,7 +65,7 @@ const getListings = async (req, res) => {
         const listings = await Listing.find()
             .populate(
                 "seller",
-                "name campus residenceHall avatar verified rating"
+                "name campus residenceHall avatar verified rating isCampusVerified"
             )
             .sort({ createdAt: -1 });
 
@@ -87,7 +87,7 @@ const getListingById = async (req, res) => {
         const listing = await Listing.findById(req.params.id)
             .populate(
                 "seller",
-                "name campus residenceHall avatar verified rating"
+                "name campus residenceHall avatar verified rating isCampusVerified"
             );
 
         if (!listing) {
@@ -115,7 +115,7 @@ const getMyListings = async (req, res) => {
         })
             .populate(
                 "seller",
-                "name campus residenceHall avatar verified rating"
+                "name campus residenceHall avatar verified rating isCampusVerified"
             )
             .sort({ createdAt: -1 });
 
@@ -177,7 +177,7 @@ const updateListing = async (req, res) => {
 
         await updatedListing.populate(
             "seller",
-            "name campus residenceHall avatar verified rating"
+            "name campus residenceHall avatar verified rating isCampusVerified"
         );
 
         res.status(200).json({
@@ -254,7 +254,7 @@ const updateListingStatus = async (req, res) => {
 
         await updatedListing.populate(
             "seller",
-            "name campus residenceHall avatar verified rating"
+            "name campus residenceHall avatar verified rating isCampusVerified"
         );
 
         res.status(200).json({

@@ -12,6 +12,7 @@ import {
     Home,
     AtSign,
     X,
+    ShieldCheck,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import api from "../../services/api";
@@ -665,6 +666,11 @@ export default function Messages({ onMessagesRead, onSelectConversation }) {
                             <h4 className="text-xl font-bold text-stone-900">
                                 {activeOtherUser.name || "DormDrop User"}
                             </h4>
+                            {activeOtherUser.isCampusVerified && (
+                                <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-100 border border-emerald-200 px-2.5 py-1 text-xs font-bold text-emerald-700">
+                                    <ShieldCheck size={11} />Verified Student
+                                </span>
+                            )}
                             <p className="text-sm text-blue-600 font-medium mt-0.5">
                                 @{getUsernameHandle(activeOtherUser)}
                             </p>

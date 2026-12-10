@@ -4,6 +4,7 @@ import {
   MapPin,
   Clock,
   CheckCircle2,
+  ShieldCheck,
 } from "lucide-react";
 
 export default function ListingCard({
@@ -59,6 +60,9 @@ export default function ListingCard({
 
   const sellerVerified =
     Boolean(seller?.verified);
+
+  const isCampusVerified =
+    Boolean(seller?.isCampusVerified);
 
   // Per-product rating (from listing.averageRating), falling back to 4.0 baseline
   const productRating =
@@ -309,7 +313,7 @@ export default function ListingCard({
 
             <div>
 
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1 flex-wrap">
 
                 <span className="font-semibold text-stone-800">
                   {sellerName}
@@ -319,6 +323,14 @@ export default function ListingCard({
                   <CheckCircle2
                     size={15}
                     className="text-emerald-500"
+                  />
+                )}
+
+                {isCampusVerified && (
+                  <ShieldCheck
+                    size={14}
+                    className="text-emerald-600"
+                    title="Verified Student"
                   />
                 )}
 

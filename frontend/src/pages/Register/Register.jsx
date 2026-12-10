@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import api from "../../services/api";
+import { CAMPUSES } from "../../config/campuses";
 
 export default function Register() {
   const [name, setName] = useState("");
@@ -119,12 +120,9 @@ export default function Register() {
               className="w-full rounded-2xl border border-stone-300 px-5 py-4 outline-none focus:border-stone-900"
             >
               <option value="">Select your campus</option>
-              <option value="NIAT">NIAT</option>
-              <option value="MLRIT">MLRIT</option>
-              <option value="JNTUH">JNTUH</option>
-              <option value="CBIT">CBIT</option>
-              <option value="VNRVJIET">VNR VJIET</option>
-              <option value="Other">Other</option>
+              {CAMPUSES.map((c) => (
+                <option key={c.value} value={c.value}>{c.label}</option>
+              ))}
             </select>
           </div>
 

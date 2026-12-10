@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 import ContactModal from "../../components/ui/ContactModal";
 import api from "../../services/api";
+import { ShieldCheck } from "lucide-react";
 
 // ── Reusable: interactive star selector ──────────────────────────────────────
 function StarSelector({ value, onChange }) {
@@ -473,7 +474,14 @@ export default function ItemDetails({ listings, favorites, onFavoriteToggle }) {
           onError={(e) => { e.currentTarget.src = "https://placehold.co/100x100/E7E5E4/444?text=👤"; }}
         />
         <div>
-          <h3 className="text-xl font-bold">{listing.seller.name}</h3>
+          <div className="flex items-center gap-2 flex-wrap">
+            <h3 className="text-xl font-bold">{listing.seller.name}</h3>
+            {listing.seller.isCampusVerified && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 border border-emerald-200 px-2.5 py-1 text-xs font-bold text-emerald-700">
+                <ShieldCheck size={12} />Verified Student
+              </span>
+            )}
+          </div>
           {listing.seller.verified && (
             <p className="mt-1 text-green-600 font-semibold text-sm">✔ Verified Seller</p>
           )}

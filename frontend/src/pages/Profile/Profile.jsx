@@ -24,17 +24,12 @@ import {
 import { useNavigate } from "react-router-dom";
 import { useState, useRef, useEffect, useCallback } from "react";
 import toast from "react-hot-toast";
-import api from "../../services/api";
+import api, { uploadImage } from "../../services/api";
 
-// ── Campus options (must stay in sync with Register.jsx) ──────────────────────
-const CAMPUS_OPTIONS = [
-  { value: "NIAT",     label: "NIAT" },
-  { value: "MLRIT",    label: "MLRIT" },
-  { value: "JNTUH",    label: "JNTUH" },
-  { value: "CBIT",     label: "CBIT" },
-  { value: "VNRVJIET", label: "VNR VJIET" },
-  { value: "Other",    label: "Other" },
-];
+import { CAMPUSES, getCampus, getDomainHint } from "../../config/campuses";
+
+// CAMPUS_OPTIONS alias keeps the rest of the file working without changes
+const CAMPUS_OPTIONS = CAMPUSES;
 
 // ── Star display (read-only) ───────────────────────────────────────────────────
 function StarDisplay({ rating, max = 5 }) {
@@ -102,11 +97,47 @@ export default function Profile({
 
   const closeEdit = () => { if (!saving) setEditOpen(false); };
 
-  const handleAvatarFile = (e) => {
+  // File → Cloudinary (preferred) → canvas Data URL (fallback when 503)
+  const [avatarUploading, setAvatarUploading] = useState(false);
+
+  const handleAvatarFile = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/")) { toast.error("Please upload an image file."); return; }
-    if (file.size > 5 * 1024 * 1024)    { toast.error("Image must be smaller than 5 MB."); return; }
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please upload an image file.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Image must be smaller than 5 MB.");
+      return;
+    }
+
+    // ── Try Cloudinary first ────────────────────────────────────────────────
+    setAvatarUploading(true);
+    const upToast = toast.loading("Uploading avatar…");
+    try {
+      const result = await uploadImage(file);
+      setFormAvatar(result.url);
+      setAvatarUrlInput(result.url);
+      toast.success("Avatar uploaded to cloud.", { id: upToast });
+      e.target.value = "";
+      return;
+    } catch (err) {
+      if (err.cloudinaryUnavailable) {
+        toast("Cloud storage not configured — using local preview.", {
+          id: upToast, icon: "ℹ️", duration: 3000,
+        });
+      } else {
+        toast.error(err.response?.data?.message || "Avatar upload failed.", { id: upToast });
+        console.error("Avatar upload error:", err);
+        e.target.value = "";
+        return;
+      }
+    } finally {
+      setAvatarUploading(false);
+    }
+
+    // ── Fallback: canvas Data URL (existing behaviour) ──────────────────────
     const reader = new FileReader();
     reader.onload = () => {
       const img = new Image();
@@ -377,6 +408,62 @@ export default function Profile({
     }
   };
 
+  // ── Campus verification modal ─────────────────────────────────────────────
+  const [verifyOpen, setVerifyOpen]       = useState(false);
+  const [verifyStep, setVerifyStep]       = useState(1); // 1 = send OTP, 2 = confirm OTP
+  const [verifyEmail, setVerifyEmail]     = useState("");
+  const [otpInput, setOtpInput]           = useState("");
+  const [verifySending, setVerifySending] = useState(false);
+  const [verifyConfirming, setVerifyConfirming] = useState(false);
+
+  const domainHint = getDomainHint(campus); // e.g. "@mlrit.ac.in"
+  const campusEntry = getCampus(campus);
+  const verificationSupported = campusEntry && campusEntry.domains.length > 0;
+
+  const openVerify = () => {
+    setVerifyStep(1);
+    setVerifyEmail(currentUser?.email || "");
+    setOtpInput("");
+    setVerifyOpen(true);
+  };
+  const closeVerify = () => {
+    if (verifySending || verifyConfirming) return;
+    setVerifyOpen(false);
+  };
+
+  const handleSendOtp = async (e) => {
+    e.preventDefault();
+    if (!verifyEmail.trim()) { toast.error("Please enter your college email."); return; }
+    setVerifySending(true);
+    try {
+      const res = await api.post("/auth/verify-campus/send-otp", { collegeEmail: verifyEmail.trim() });
+      toast.success(res.data.message || "Code sent!");
+      setVerifyStep(2);
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Could not send verification code.");
+      console.error("Send OTP error:", err);
+    } finally {
+      setVerifySending(false);
+    }
+  };
+
+  const handleConfirmOtp = async (e) => {
+    e.preventDefault();
+    if (!otpInput.trim()) { toast.error("Please enter the 6-digit code."); return; }
+    setVerifyConfirming(true);
+    try {
+      const res = await api.post("/auth/verify-campus/confirm-otp", { otp: otpInput.trim() });
+      updateCurrentUser(res.data.user);
+      toast.success("Campus verified! 🎓");
+      setVerifyOpen(false);
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Invalid or expired code.");
+      console.error("Confirm OTP error:", err);
+    } finally {
+      setVerifyConfirming(false);
+    }
+  };
+
   const handleLogout = () => {
     if (!window.confirm("Are you sure you want to logout?")) return;
     localStorage.removeItem("user");
@@ -544,6 +631,20 @@ export default function Profile({
                     <span className="flex items-center gap-2 rounded-full bg-stone-100 px-4 py-2 text-sm font-semibold text-stone-700">
                       <Home size={14} />{residenceHall}
                     </span>
+                    {/* Campus verification badge */}
+                    {currentUser?.isCampusVerified ? (
+                      <span className="flex items-center gap-1.5 rounded-full bg-emerald-100 border border-emerald-200 px-4 py-2 text-sm font-semibold text-emerald-700">
+                        <ShieldCheck size={14} />Verified Student
+                      </span>
+                    ) : verificationSupported ? (
+                      <button
+                        type="button"
+                        onClick={openVerify}
+                        className="flex items-center gap-1.5 rounded-full border border-dashed border-stone-400 px-4 py-2 text-sm font-semibold text-stone-500 hover:border-stone-600 hover:text-stone-900 transition"
+                      >
+                        <ShieldCheck size={14} />Verify Campus Email
+                      </button>
+                    ) : null}
                   </div>
                 </div>
               </div>
@@ -782,10 +883,17 @@ export default function Profile({
                   </div>
 
                   {avatarTab === "file" ? (
-                    <label className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-stone-300 p-6 cursor-pointer hover:border-stone-500 transition">
-                      <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarFile} />
-                      <UploadCloud size={28} className="text-stone-400" />
-                      <p className="text-sm font-semibold text-stone-600">Click to upload</p>
+                    <label className={`flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-6 transition ${
+                      avatarUploading
+                        ? "border-stone-400 opacity-60 cursor-wait"
+                        : "border-stone-300 cursor-pointer hover:border-stone-500"
+                    }`}>
+                      <input ref={fileInputRef} type="file" accept="image/*" className="hidden"
+                        onChange={handleAvatarFile} disabled={avatarUploading} />
+                      <UploadCloud size={28} className={`text-stone-400 ${avatarUploading ? "animate-pulse" : ""}`} />
+                      <p className="text-sm font-semibold text-stone-600">
+                        {avatarUploading ? "Uploading…" : "Click to upload"}
+                      </p>
                       <p className="text-xs text-stone-400">JPG, PNG · max 5 MB</p>
                     </label>
                   ) : (
@@ -852,6 +960,112 @@ export default function Profile({
               </button>
             </div>
 
+          </div>
+        </div>
+      )}
+
+      {/* ── Campus Verification Modal ───────────────────────────────────────── */}
+      {verifyOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
+          onClick={(e) => { if (e.target === e.currentTarget) closeVerify(); }}
+        >
+          <div className="relative w-full max-w-md rounded-3xl bg-white shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between border-b border-stone-100 px-6 py-5">
+              <div>
+                <h2 className="text-xl font-black text-stone-900">Verify Campus Email</h2>
+                <p className="text-xs text-stone-400 mt-0.5">
+                  {verifyStep === 1
+                    ? `Prove you're a ${campusEntry?.label || campus} student.`
+                    : "Enter the 6-digit code sent to your college email."}
+                </p>
+              </div>
+              <button onClick={closeVerify} disabled={verifySending || verifyConfirming}
+                className="flex h-9 w-9 items-center justify-center rounded-xl hover:bg-stone-100 text-stone-500 transition">
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="px-6 py-5">
+              {verifyStep === 1 ? (
+                <form onSubmit={handleSendOtp} id="verify-send-form" className="space-y-4">
+                  <div className="rounded-xl bg-stone-50 border border-stone-200 px-4 py-3 text-sm">
+                    <p className="font-semibold text-stone-700">
+                      Selected campus: <span className="text-stone-900">{campusEntry?.label || campus}</span>
+                    </p>
+                    {domainHint && (
+                      <p className="mt-1 text-stone-500">
+                        Required domain: <span className="font-mono font-bold text-stone-700">{domainHint}</span>
+                      </p>
+                    )}
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-widest text-stone-400 mb-1.5">
+                      College Email Address
+                    </label>
+                    <input
+                      type="email"
+                      value={verifyEmail}
+                      onChange={(e) => setVerifyEmail(e.target.value)}
+                      required
+                      autoComplete="email"
+                      className="w-full rounded-xl border border-stone-300 px-4 py-3 text-sm text-stone-900 placeholder-stone-400 focus:border-stone-500 focus:outline-none"
+                      placeholder={domainHint ? `you${domainHint}` : "your@college.edu"}
+                    />
+                  </div>
+                </form>
+              ) : (
+                <form onSubmit={handleConfirmOtp} id="verify-confirm-form" className="space-y-4">
+                  <div className="text-center py-2">
+                    <p className="text-sm text-stone-500">Code sent to</p>
+                    <p className="font-bold text-stone-900 mt-0.5">{verifyEmail}</p>
+                    <p className="text-xs text-stone-400 mt-2">
+                      Check your inbox (and Spam/Junk folder) — the code expires in 10 minutes.
+                    </p>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-widest text-stone-400 mb-1.5">
+                      6-Digit Verification Code
+                    </label>
+                    <input
+                      type="text"
+                      value={otpInput}
+                      onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                      required
+                      maxLength={6}
+                      autoFocus
+                      className="w-full rounded-xl border border-stone-300 px-4 py-3 text-2xl font-black tracking-[0.3em] text-center text-stone-900 focus:border-stone-500 focus:outline-none"
+                      placeholder="000000"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => { setVerifyStep(1); setOtpInput(""); }}
+                    className="text-xs text-stone-400 underline underline-offset-2 hover:text-stone-700"
+                  >
+                    ← Use a different email
+                  </button>
+                </form>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-3 border-t border-stone-100 px-6 py-4">
+              <button type="button" onClick={closeVerify} disabled={verifySending || verifyConfirming}
+                className="rounded-xl border border-stone-300 px-5 py-2.5 text-sm font-bold text-stone-700 hover:bg-stone-50 transition disabled:opacity-50">
+                Cancel
+              </button>
+              {verifyStep === 1 ? (
+                <button type="submit" form="verify-send-form" disabled={verifySending}
+                  className="rounded-xl bg-stone-900 px-6 py-2.5 text-sm font-bold text-white hover:bg-stone-800 transition disabled:opacity-60">
+                  {verifySending ? "Sending…" : "Send Code"}
+                </button>
+              ) : (
+                <button type="submit" form="verify-confirm-form" disabled={verifyConfirming || otpInput.length < 6}
+                  className="rounded-xl bg-emerald-700 px-6 py-2.5 text-sm font-bold text-white hover:bg-emerald-800 transition disabled:opacity-60">
+                  {verifyConfirming ? "Verifying…" : "Verify Code"}
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}

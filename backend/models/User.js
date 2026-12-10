@@ -87,6 +87,36 @@ const userSchema = new mongoose.Schema(
                 acceptingOffers: { type: Boolean, default: true },
             },
         },
+
+        // ── Campus email verification ──────────────────────────────────────
+        isCampusVerified: {
+            type: Boolean,
+            default: false,
+        },
+
+        verifiedCollegeEmail: {
+            type: String,
+            trim: true,
+            lowercase: true,
+            default: "",
+        },
+
+        campusVerificationOtpHash: {
+            type: String,
+            default: "",
+        },
+
+        campusVerificationOtpExpires: {
+            type: Date,
+            default: null,
+        },
+
+        campusVerificationEmailPending: {
+            type: String,
+            trim: true,
+            lowercase: true,
+            default: "",
+        },
     },
     {
         timestamps: true,

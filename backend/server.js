@@ -1,6 +1,9 @@
+// MUST be first — every module below reads process.env at require-time.
+const dotenv = require("dotenv");
+dotenv.config();
+
 const express = require("express");
 const cors = require("cors");
-const dotenv = require("dotenv");
 const connectDB = require("./config/db");
 
 const authRoutes = require("./routes/authRoutes");
@@ -9,7 +12,7 @@ const conversationRoutes = require("./routes/conversationRoutes");
 const messageRoutes = require("./routes/messageRoutes");
 const favoriteRoutes = require("./routes/favoriteRoutes");
 const reviewRoutes = require("./routes/reviewRoutes");
-dotenv.config();
+const uploadRoutes = require("./routes/uploadRoutes");
 
 connectDB().then(async () => {
   // Drop the old unique index that prevented multiple reviews per buyer.
@@ -39,6 +42,7 @@ app.use("/api/conversations", conversationRoutes);
 app.use("/api/messages", messageRoutes);
 app.use("/api/favorites", favoriteRoutes);
 app.use("/api/reviews", reviewRoutes);
+app.use("/api/upload", uploadRoutes);
 const PORT = process.env.PORT || 5000;
 
 app.get("/", (req, res) => {

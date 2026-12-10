@@ -7,6 +7,8 @@ const {
     updateProfile,
     updatePassword,
     updateSettings,
+    sendCampusOtp,
+    confirmCampusOtp,
 } = require("../controllers/authController");
 const protect = require("../middleware/authMiddleware");
 
@@ -19,5 +21,7 @@ router.get("/search", protect, searchUsers);
 router.put("/profile", protect, updateProfile);
 router.put("/password", protect, updatePassword);
 router.put("/settings", protect, updateSettings);
+router.post("/verify-campus/send-otp", protect, sendCampusOtp);
+router.post("/verify-campus/confirm-otp", protect, confirmCampusOtp);
 
 module.exports = router;
