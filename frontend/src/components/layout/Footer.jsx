@@ -1,5 +1,12 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { Shield } from "lucide-react";
+
+// Smooth-scrolls to the top when a footer link changes the route,
+// so long legal pages always open from their heading.
+const scrollTop = () => {
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
@@ -37,21 +44,33 @@ export default function Footer() {
 
           {/* Footer Links */}
           <div className="flex items-center gap-4 text-sm font-medium text-stone-500">
-            <button className="hover:text-stone-900 transition-colors">
+            <Link
+              to="/privacy"
+              onClick={scrollTop}
+              className="hover:text-stone-900 transition-colors"
+            >
               Privacy
-            </button>
+            </Link>
 
             <span className="text-stone-300">•</span>
 
-            <button className="hover:text-stone-900 transition-colors">
+            <Link
+              to="/terms"
+              onClick={scrollTop}
+              className="hover:text-stone-900 transition-colors"
+            >
               Terms
-            </button>
+            </Link>
 
             <span className="text-stone-300">•</span>
 
-            <button className="hover:text-stone-900 transition-colors">
+            <Link
+              to="/contact"
+              onClick={scrollTop}
+              className="hover:text-stone-900 transition-colors"
+            >
               Contact
-            </button>
+            </Link>
           </div>
 
           {/* Copyright */}

@@ -2,6 +2,13 @@ const Conversation = require("../models/Conversation");
 const Listing = require("../models/Listing");
 const User = require("../models/User");
 
+// Shared populate projection for conversation participants. Includes
+// settings.privacy (drives the Contact Info show-email / show-hall toggles)
+// and isCampusVerified (drives the Verified Student badge) — but never
+// settings.payments or any other private user state.
+const PARTICIPANT_FIELDS =
+    "name email avatar campus residenceHall verified settings.privacy isCampusVerified";
+
 const getOrCreateConversation = async (req, res) => {
   try {
     const { listingId, recipientId } = req.body;
@@ -43,9 +50,9 @@ const getOrCreateConversation = async (req, res) => {
       }
 
       const populatedConversation = await Conversation.findById(conversation._id)
-        .populate("buyer", "name email avatar campus residenceHall")
-        .populate("seller", "name email avatar campus residenceHall")
-        .populate("listing", "title price image");
+        .populate("buyer", PARTICIPANT_FIELDS)
+        .populate("seller", PARTICIPANT_FIELDS)
+        .populate("listing", "title price image status");
 
       return res.status(200).json({
         conversation: populatedConversation,
@@ -66,6 +73,13 @@ const getOrCreateConversation = async (req, res) => {
       });
     }
 
+    // Respect the recipient's privacy setting for direct messages.
+    if (recipient.settings?.privacy?.allowDirectMessages === false) {
+      return res.status(403).json({
+        message: "This student is not accepting direct messages right now.",
+      });
+    }
+
     let conversation = await Conversation.findOne({
       listing: null,
       $or: [
@@ -83,9 +97,9 @@ const getOrCreateConversation = async (req, res) => {
     }
 
     const populatedConversation = await Conversation.findById(conversation._id)
-      .populate("buyer", "name email avatar campus residenceHall")
-      .populate("seller", "name email avatar campus residenceHall")
-      .populate("listing", "title price image");
+      .populate("buyer", PARTICIPANT_FIELDS)
+      .populate("seller", PARTICIPANT_FIELDS)
+      .populate("listing", "title price image status");
 
     return res.status(200).json({
       conversation: populatedConversation,
@@ -107,9 +121,9 @@ const getMyConversations = async (req, res) => {
         { seller: req.user._id },
       ],
     })
-      .populate("buyer", "name email avatar campus residenceHall")
-      .populate("seller", "name email avatar campus residenceHall")
-      .populate("listing", "title price image")
+      .populate("buyer", PARTICIPANT_FIELDS)
+      .populate("seller", PARTICIPANT_FIELDS)
+      .populate("listing", "title price image status")
       .sort({ updatedAt: -1 });
 
     res.status(200).json({

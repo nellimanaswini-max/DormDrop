@@ -1,6 +1,11 @@
 import Landing from "./pages/Landing/Landing";
 import Register from "./pages/Register/Register";
 import Login from "./pages/Login/Login";
+import About from "./pages/About/About";
+import Privacy from "./pages/Legal/Privacy";
+import Terms from "./pages/Legal/Terms";
+import Contact from "./pages/Contact/Contact";
+import NotFound from "./pages/NotFound/NotFound";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -293,6 +298,16 @@ export default function App() {
       >
         <Routes>
           <Route path="/" element={<Landing />} />
+
+          <Route path="/about" element={<About />} />
+
+          {/* Public legal & support pages */}
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/terms" element={<Terms />} />
+          <Route path="/contact" element={<Contact />} />
+
+          {/* Friendly fallback for mistyped URLs */}
+          <Route path="*" element={<NotFound />} />
 
           <Route
             path="/login"

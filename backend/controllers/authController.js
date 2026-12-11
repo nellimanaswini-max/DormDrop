@@ -77,13 +77,7 @@ const registerUser = async (req, res) => {
 
         res.status(201).json({
             message: "Account created successfully!",
-            user: {
-                id: user._id,
-                name: user.name,
-                email: user.email,
-                campus: user.campus,
-                residenceHall: user.residenceHall,
-            },
+            user: buildUserPayload(user),
         });
     } catch (error) {
         console.error("Register Error:", error.message);
@@ -130,7 +124,9 @@ const loginUser = async (req, res) => {
 
 const getMe = async (req, res) => {
     try {
-        res.status(200).json({ user: req.user });
+        // Return the normalised payload only — never the raw document, which
+        // includes the campus OTP hash and other internal fields.
+        res.status(200).json({ user: buildUserPayload(req.user) });
     } catch (error) {
         console.error("Get User Error:", error.message);
         res.status(500).json({ message: "Server error while fetching user." });
@@ -151,7 +147,12 @@ const searchUsers = async (req, res) => {
             _id: { $ne: req.user._id },
             $or: [{ name: regex }, { email: regex }],
         })
-            .select("name email avatar campus residenceHall settings isCampusVerified")
+            // Only privacy-relevant fields are shared with other students —
+            // notably settings.privacy (drives the contact-info toggles) and
+            // never settings.payments (UPI handles).
+            .select(
+                "name email avatar campus residenceHall settings.privacy isCampusVerified"
+            )
             .limit(10);
 
         res.status(200).json({ users });

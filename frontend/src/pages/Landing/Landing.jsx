@@ -282,10 +282,10 @@ export default function Landing() {
               Create account
             </Link>
 
-            {/* EXPLORE */}
+            {/* EXPLORE — public overview page, not the auth-gated feed */}
 
             <Link
-              to="/home"
+              to="/about"
               className="
                 inline-flex
                 items-center

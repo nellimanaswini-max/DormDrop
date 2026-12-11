@@ -1,4 +1,5 @@
 const Listing = require("../models/Listing");
+const User = require("../models/User");
 
 const createListing = async (req, res) => {
     try {
@@ -211,6 +212,13 @@ const deleteListing = async (req, res) => {
         }
 
         await listing.deleteOne();
+
+        // Clean up favorites that still reference this listing so no user is
+        // left with a dangling id in their saved list.
+        await User.updateMany(
+            {},
+            { $pull: { favorites: listing._id } }
+        );
 
         res.status(200).json({
             message: "Listing deleted successfully!",

@@ -41,8 +41,12 @@ export default function ListingCard({
   const status =
     listing?.status || "Available";
 
-  const createdAt =
-    listing?.createdAt || "Just now";
+  const createdAt = listing?.createdAt
+    ? new Date(listing.createdAt).toLocaleDateString(undefined, {
+        month: "short",
+        day: "numeric",
+      })
+    : "Recent";
 
   // ==========================================
   // SAFE SELLER

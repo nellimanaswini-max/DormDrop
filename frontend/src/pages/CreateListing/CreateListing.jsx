@@ -6,7 +6,7 @@ import { useNavigate } from "react-router-dom";
 import api from "../../services/api";
 
 export default function CreateListing({
-  refreshListings,
+  addListing,
 }) {
   const [image, setImage] = useState(null);
 
@@ -93,11 +93,13 @@ export default function CreateListing({
 
 
       // ========================================
-      // REFRESH FROM MONGODB
+      // ADD LISTING TO APP STATE
       // ========================================
 
-      if (refreshListings) {
-        await refreshListings();
+      const createdListing = response.data?.listing;
+
+      if (addListing && createdListing) {
+        addListing(createdListing);
       }
 
 
