@@ -1,5 +1,6 @@
 import Navbar from "./Navbar";
 import Footer from "./Footer";
+import DormDropAssistant from "../ai/DormDropAssistant";
 import { useLocation } from "react-router-dom";
 
 // These pages manage their own full-bleed width internally — the Layout
@@ -14,7 +15,7 @@ export default function Layout({
 }) {
   const location = useLocation();
   const isLandingPage = location.pathname === "/";
-  const isFullBleed = FULL_BLEED_ROUTES.includes(location.pathname);
+  const isFullBleed   = FULL_BLEED_ROUTES.includes(location.pathname);
 
   return (
     <div className="min-h-screen bg-stone-50 flex flex-col">
@@ -31,6 +32,13 @@ export default function Layout({
       </main>
 
       {!isLandingPage && <Footer />}
+
+      {/* AI assistant — rendered outside <main> so it's never clipped by
+          overflow-hidden wrappers on individual pages. Only shown to logged-in
+          users and never on the video landing page. */}
+      {!isLandingPage && currentUser && (
+        <DormDropAssistant currentUser={currentUser} />
+      )}
     </div>
   );
 }
