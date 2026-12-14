@@ -44,6 +44,12 @@ const userSchema = new mongoose.Schema(
             default: false,
         },
 
+        role: {
+            type: String,
+            enum: ["student", "admin"],
+            default: "student",
+        },
+
         rating: {
             type: Number,
             default: 5,

@@ -9,6 +9,7 @@ import {
   User,
   MapPin,
   ChevronDown,
+  ShieldCheck,
 } from "lucide-react";
 
 // The logged-in marketplace home route — used by the brand-logo click.
@@ -260,6 +261,23 @@ export default function Navbar({
               </NavLink>
             );
           })}
+
+          {/* Admin link — visible only to admin users */}
+          {currentUser?.role === "admin" && (
+            <NavLink
+              to="/admin"
+              className={({ isActive }) =>
+                `relative flex items-center gap-2 px-4 py-2 rounded-xl transition ${
+                  isActive
+                    ? "bg-amber-100 text-amber-900"
+                    : "text-amber-700 hover:bg-amber-50 hover:text-amber-900"
+                }`
+              }
+            >
+              <ShieldCheck size={18} />
+              <span className="hidden lg:block text-sm font-medium">Admin</span>
+            </NavLink>
+          )}
 
           {/* Logged-in user */}
           <div className="flex items-center gap-2 ml-2 pl-2 border-l border-stone-200">

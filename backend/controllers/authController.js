@@ -40,6 +40,7 @@ const buildUserPayload = (user) => ({
     residenceHall: user.residenceHall,
     avatar: user.avatar,
     verified: user.verified,
+    role: user.role || "student",
     rating: user.rating,
     averageRating: user.averageRating,
     reviewsCount: user.reviewsCount,
@@ -47,6 +48,15 @@ const buildUserPayload = (user) => ({
     isCampusVerified: user.isCampusVerified,
     verifiedCollegeEmail: user.verifiedCollegeEmail,
 });
+
+// ── Helper: elevate to admin if the email matches ADMIN_EMAIL env var ─────────
+const maybeElevateAdmin = async (user) => {
+    const adminEmail = (process.env.ADMIN_EMAIL || "").toLowerCase().trim();
+    if (adminEmail && user.email.toLowerCase() === adminEmail && user.role !== "admin") {
+        user.role = "admin";
+        await user.save();
+    }
+};
 
 // ── Auth ───────────────────────────────────────────────────────────────────────
 
@@ -74,6 +84,9 @@ const registerUser = async (req, res) => {
             campus,
             residenceHall,
         });
+
+        // Auto-elevate if this is the site owner's email.
+        await maybeElevateAdmin(user);
 
         res.status(201).json({
             message: "Account created successfully!",
@@ -104,6 +117,9 @@ const loginUser = async (req, res) => {
         if (!passwordMatches) {
             return res.status(401).json({ message: "Invalid email or password." });
         }
+
+        // Auto-elevate if this is the site owner's email.
+        await maybeElevateAdmin(user);
 
         const token = jwt.sign(
             { userId: user._id },

@@ -6,6 +6,7 @@ import Privacy from "./pages/Legal/Privacy";
 import Terms from "./pages/Legal/Terms";
 import Contact from "./pages/Contact/Contact";
 import NotFound from "./pages/NotFound/NotFound";
+import AdminDashboard from "./pages/Admin/AdminDashboard";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -306,9 +307,6 @@ export default function App() {
           <Route path="/terms" element={<Terms />} />
           <Route path="/contact" element={<Contact />} />
 
-          {/* Friendly fallback for mistyped URLs */}
-          <Route path="*" element={<NotFound />} />
-
           <Route
             path="/login"
             element={<Login setCurrentUser={setCurrentUser} />}
@@ -399,6 +397,18 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute currentUser={currentUser}>
+                <AdminDashboard />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Friendly fallback — MUST be last */}
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </Layout>
     </BrowserRouter>
