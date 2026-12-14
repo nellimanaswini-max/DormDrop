@@ -3,9 +3,8 @@
 
 DormDrop is a full-stack, hyper-local peer-to-peer marketplace built exclusively for verified college students to buy, sell, swap, and donate pre-owned textbooks, electronics, furniture, lab gear, and hostel essentials within their own campus community.
 
-- **Live Web App (Vercel):** [https://dorm-drop-six.vercel.app](https://dorm-drop-six.vercel.app)
-- **Backend Health Check (Render):** [https://dormdrop-jnb4.onrender.com/api/health](https://dormdrop-jnb4.onrender.com/api/health)
-
+- **Live Web App (Vercel):** https://dorm-drop-six.vercel.app
+- **Backend Health Check (Render):** https://dormdrop-jnb4.onrender.com/api/health
 ---
 
 ## Key Features
