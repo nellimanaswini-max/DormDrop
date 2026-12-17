@@ -310,7 +310,14 @@ export default function Profile({
   const [pwdSaving, setPwdSaving]       = useState(false);
 
   const openPwd  = () => { setPwdCurrent(""); setPwdNew(""); setPwdConfirm(""); setPwdOpen(true); };
-  const closePwd = () => { if (!pwdSaving) setPwdOpen(false); };
+  const closePwd = () => {
+    if (pwdSaving) return;
+    // Clear sensitive state whenever the modal is dismissed (cancel OR ESC).
+    setPwdCurrent("");
+    setPwdNew("");
+    setPwdConfirm("");
+    setPwdOpen(false);
+  };
 
   const handlePasswordSave = async (e) => {
     e.preventDefault();
@@ -327,6 +334,10 @@ export default function Profile({
     try {
       await api.put("/auth/password", { currentPassword: pwdCurrent, newPassword: pwdNew });
       toast.success("Password updated successfully!");
+      // Clear sensitive fields before closing.
+      setPwdCurrent("");
+      setPwdNew("");
+      setPwdConfirm("");
       setPwdOpen(false);
     } catch (err) {
       toast.error(err.response?.data?.message || "Could not update password.");
